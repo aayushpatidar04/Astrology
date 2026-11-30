@@ -15,9 +15,11 @@ use App\Models\ChatMessage;
 use App\Models\ChatSession;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\AstrologerUploadService;
 use App\Services\FirebaseNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -457,38 +459,137 @@ class AstrologerController extends Controller
         ]);
     }
 
-    public function updateAstrologer(Request $request)
+    public function updateAstrologer(Request $request, AstrologerUploadService $uploadService)
     {
         $validated = $request->validate([
-            'bio' => ['required', 'string'],
-            'expertise' => ['required', 'array'],
-            'experience_years' => ['required', 'numeric'],
+            'bio' => ['required', 'string', 'max:5000'],
+            'expertise' => ['required', 'array', 'min:1'],
+            'expertise.*' => ['required', 'string', 'max:255'],
+            'experience_years' => ['required', 'integer', 'min:0', 'max:80'],
             'profile_image' => ['nullable'],
-            'documents' => ['nullable', 'array'],
-            'documents.*.name' => ['required_with:documents', 'string'],
-            'documents.*.file' => ['nullable', 'file', 'mimes:pdf,jpg,png', 'max:2048'],
-            'documents.*.document_path' => ['nullable', 'string'],
+            'documents' => ['nullable', 'array', 'max:10'],
+            'documents.*.name' => ['required_with:documents', 'string', 'max:255'],
+            'documents.*.file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
+            'documents.*.document_path' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $astrologer = Auth::user()->astrologer;
+        $astrologer = $request->user()->astrologer;
         if (! $astrologer) {
             return response()->json(['status' => 'error', 'message' => 'Astrologer not found'], 404);
         }
 
         if ($request->hasFile('profile_image')) {
-            $file = $request->profile_image;
-            $ext = $file->getClientOriginalExtension();
-            $filename = '_' . $request->user()->phone . '_.' . $ext;
-            $file->move(public_path('uploads/astrologer_profile/'), $filename);
-            $validated['profile_image'] = 'uploads/astrologer_profile/' . $filename;
+            $request->validate([
+                'profile_image' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            ]);
+        } elseif (
+            filled($validated['profile_image'] ?? null)
+            && $validated['profile_image'] !== $astrologer->profile_image
+        ) {
+            throw ValidationException::withMessages([
+                'profile_image' => 'The selected profile image is invalid.',
+            ]);
         }
 
-        $astrologer->update($validated);
+        $oldDocuments = collect($astrologer->documents ?? [])
+            ->map(fn ($document) => [
+                'name' => data_get($document, 'name'),
+                'document_path' => data_get($document, 'document_path'),
+            ])
+            ->values()
+            ->all();
+        $oldDocumentPaths = array_column($oldDocuments, 'document_path');
+        $documentsProvided = isset($validated['documents']) && \is_array($validated['documents']);
+
+        if ($documentsProvided) {
+            foreach ($validated['documents'] as $index => $document) {
+                $hasUpload = $request->file("documents.{$index}.file") instanceof UploadedFile;
+                $documentPath = $document['document_path'] ?? null;
+
+                if (! $hasUpload && blank($documentPath)) {
+                    throw ValidationException::withMessages([
+                        "documents.{$index}.file" => 'Upload a document file or provide an existing document.',
+                    ]);
+                }
+
+                if (! $hasUpload && ! \in_array($documentPath, $oldDocumentPaths, true)) {
+                    throw ValidationException::withMessages([
+                        "documents.{$index}.document_path" => 'The selected document does not belong to this astrologer.',
+                    ]);
+                }
+            }
+        }
+
+        $updateData = [
+            'bio' => $validated['bio'],
+            'expertise' => $validated['expertise'],
+            'experience_years' => $validated['experience_years'],
+        ];
+        $uploadedPaths = [];
+        $filesToDelete = [];
+
+        try {
+            if ($request->file('profile_image') instanceof UploadedFile) {
+                $newProfileImage = $uploadService->store(
+                    $request->file('profile_image'),
+                    'uploads/astrologer_profile'
+                );
+                $uploadedPaths[] = $newProfileImage;
+                $updateData['profile_image'] = $newProfileImage;
+
+                if ($astrologer->profile_image) {
+                    $filesToDelete[] = $astrologer->profile_image;
+                }
+            }
+
+            if ($documentsProvided) {
+                $newDocuments = [];
+
+                foreach ($validated['documents'] as $index => $document) {
+                    $file = $request->file("documents.{$index}.file");
+                    $documentPath = $file instanceof UploadedFile
+                        ? $uploadService->store($file, 'uploads/documents')
+                        : $document['document_path'];
+
+                    if ($file instanceof UploadedFile) {
+                        $uploadedPaths[] = $documentPath;
+                    }
+
+                    $newDocuments[] = [
+                        'name' => $document['name'],
+                        'document_path' => $documentPath,
+                    ];
+                }
+
+                if ($newDocuments !== $oldDocuments) {
+                    $updateData['documents'] = $newDocuments ?: null;
+                    $updateData['status'] = 'pending_verification';
+                    $updateData['verified_by'] = null;
+                    $updateData['verified_at'] = null;
+                    $updateData['online'] = false;
+
+                    $newDocumentPaths = array_column($newDocuments, 'document_path');
+                    $filesToDelete = array_merge(
+                        $filesToDelete,
+                        array_diff($oldDocumentPaths, $newDocumentPaths)
+                    );
+                }
+            }
+
+            DB::transaction(function () use ($astrologer, $updateData): void {
+                $astrologer->update($updateData);
+            });
+        } catch (Throwable $exception) {
+            $uploadService->delete($uploadedPaths);
+            throw $exception;
+        }
+
+        $uploadService->delete($filesToDelete);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Astrologer profile updated successfully.',
-            'astrologer' => $astrologer,
+            'astrologer' => $astrologer->refresh(),
         ]);
     }
 

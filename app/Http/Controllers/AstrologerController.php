@@ -241,8 +241,24 @@ class AstrologerController extends Controller
 
         $astrologer = $request->user()->astrologer;
         $oldDocs = $astrologer->documents ?? [];
+        $normalizedOldDocs = collect($oldDocs)
+            ->map(fn ($doc) => [
+                'name' => data_get($doc, 'name'),
+                'document_path' => data_get($doc, 'document_path'),
+            ])
+            ->values()
+            ->all();
+        $documentsChanged = $docs !== $normalizedOldDocs;
         $oldImage = $astrologer->profile_image;
         $astrologer->fill($validated);
+
+        if ($documentsChanged) {
+            $astrologer->status = 'pending_verification';
+            $astrologer->verified_by = null;
+            $astrologer->verified_at = null;
+            $astrologer->online = false;
+        }
+
         $astrologer->save();
 
         if ($request->hasFile('profile_image') && $oldImage && file_exists(public_path($oldImage))) {

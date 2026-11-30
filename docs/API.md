@@ -25,6 +25,8 @@ Laravel 12 JSON API powering real-time Vedic astrology tools, horoscopes, AI ast
 
 ## Changes in this API update
 
+- **Updated:** `POST /api/register-astrologer` — Accept optional supporting documents and bio; new astrologer profiles start as `pending_verification`.
+- **Updated:** `POST /api/astrologer/astrologer` — Store uploaded supporting documents; changed documents reset verification to `pending_verification` and take the astrologer offline until reviewed.
 - **Added:** `GET /api/astrologer-verification-status` — Return the authenticated user and their astrologer profile `status` (or `null` when no astrologer profile exists).
 - **Added:** `GET /api/ai-astrologer/status` — Retrieve Acharya AI Astrologer online status (`0` or `1`).
 - **Added:** `GET /api/user/chat-sessions` — Retrieve user's past and active chat session history (paginated), matching the web app's chat sessions screen.
@@ -42,7 +44,7 @@ Laravel 12 JSON API powering real-time Vedic astrology tools, horoscopes, AI ast
 | POST | `/api/sendOtp` | Public | Send login/register OTP (JSON: `{"phone":"9876543210"}`) |
 | POST | `/api/verifyOtp` | Public | Verify OTP and issue Sanctum token (JSON: `{"phone":"9876543210","otp":"123456"}`) |
 | POST | `/api/register-user` | Public | Register new user account |
-| POST | `/api/register-astrologer` | Public | Register new astrologer profile (Multipart) |
+| POST | `/api/register-astrologer` | Public | Register an astrologer (Multipart; optional bio and supporting documents; status starts `pending_verification`) |
 | POST | `/api/logout` | Authenticated | Revoke current token |
 
 ```http
@@ -56,6 +58,7 @@ The response contains the authenticated `user`; `user.astrologer` includes only 
 - **Registration Field Requirements:**
   - **User Required Fields:** `name` (string), `phone` (string), `password` (string), `dob` (date), `birth_time` (string).
   - **User Optional Fields:** `email` (string), `gender` (`male`/`female`/`other`), `location` (string).
+  - **Astrologer API Registration:** `name`, `email`, `phone`, `password`, `password_confirmation`, `expertise[]`, `experience_years`, and `profile_image` are required. `bio` is optional; `documents[]` may contain up to 10 `{name, file}` entries. Each document may be a PDF, JPG, JPEG, or PNG up to 2 MB.
 
 ---
 
@@ -128,5 +131,9 @@ The response contains the authenticated `user`; `user.astrologer` includes only 
 | GET | `/api/recharge` | Get available wallet recharge packages |
 | GET | `/api/astrologer/status/{id?}` | Get live online/busy availability status for an astrologer |
 | POST | `/api/astrologer/status` | Update astrologer online status (`{"online": true}`) |
+| POST | `/api/astrologer/astrologer` | Update the authenticated astrologer's bio, expertise, experience, profile image, and supporting documents (Multipart) |
+| GET | `/api/astrologer-verification-status` | Get the authenticated user's astrologer verification status |
 | POST | `/api/astrologer/chats/{chatId}/reject` | Reject incoming chat request (triggers `ChatRequestRejected` broadcast & push) |
 | GET | `/api/astrologer/wallet` | Get astrologer earnings and transaction ledger |
+
+Astrologer profile updates can upload document files using multipart fields such as `documents[0][name]` and `documents[0][file]`. Existing documents can be retained by sending their current `documents[0][document_path]`. Uploading, replacing, renaming, or removing documents resets the verification status to `pending_verification`, clears the previous verifier fields, and sets the astrologer offline. The admin verification workflow must approve the documents before the status can advance.

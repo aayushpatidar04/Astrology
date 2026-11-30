@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Astrologer;
 use App\Models\User;
 use App\Models\UserDetail;
+use App\Services\AstrologerUploadService;
 use App\Services\WhatsAppOtpService;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -112,9 +114,13 @@ class AuthController extends Controller
      * @bodyParam phone string required The astrologer's phone number (10 digits). Must be unique.
      * @bodyParam password string required The password. Must be confirmed with password_confirmation.
      * @bodyParam password_confirmation string required The password confirmation.
+     * @bodyParam bio string optional A short astrologer biography.
      * @bodyParam expertise array required List of expertise areas. Example: ["Vedic","Tarot"]
      * @bodyParam experience_years integer required Years of experience. Example: 5
      * @bodyParam profile_image file required The astrologer's profile image (jpeg, png, jpg, webp).
+     * @bodyParam documents array optional Supporting documents, up to 10 entries.
+     * @bodyParam documents.*.name string required_with:documents The document label.
+     * @bodyParam documents.*.file file required_with:documents PDF, JPG, JPEG, or PNG, maximum 2 MB.
      *
      * @response 200 {
      *   "status": "success",
@@ -129,22 +135,29 @@ class AuthController extends Controller
      *     "user_id": 1,
      *     "expertise": ["Vedic"],
      *     "experience_years": 5,
-     *     "profile_image": "9876543210_1709720000.jpg"
+     *     "profile_image": "uploads/astrologer_profile/uuid.jpg",
+     *     "documents": [{"name": "Certificate", "document_path": "uploads/documents/uuid.pdf"}],
+     *     "status": "pending_verification"
      *   },
      *   "token": "1|abcdef123456..."
      * }
      */
-    public function registerAstrologer(Request $request)
+    public function registerAstrologer(Request $request, AstrologerUploadService $uploadService)
     {
         try {
             $data = $request->validate([
-                'name' => 'required',
-                'email' => 'required|unique:users,email',
-                'phone' => 'required|unique:users|numeric|digits:10',
-                'password' => 'required|confirmed',
-                'expertise' => 'required|array',
-                'experience_years' => 'required|integer',
-                'profile_image' => 'required|image',
+                'name' => ['required', 'string', 'max:255'],
+                'email' => ['required', 'email', 'unique:users,email'],
+                'phone' => ['required', 'digits:10', 'unique:users,phone'],
+                'password' => ['required', 'confirmed'],
+                'bio' => ['nullable', 'string', 'max:5000'],
+                'expertise' => ['required', 'array', 'min:1'],
+                'expertise.*' => ['required', 'string', 'max:255'],
+                'experience_years' => ['required', 'integer', 'min:0', 'max:80'],
+                'profile_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+                'documents' => ['nullable', 'array', 'max:10'],
+                'documents.*.name' => ['required_with:documents', 'string', 'max:255'],
+                'documents.*.file' => ['required_with:documents', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -154,33 +167,58 @@ class AuthController extends Controller
             ], 422);
         }
 
+        $uploadedPaths = [];
         DB::beginTransaction();
 
         try {
-
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'],
-                'password' => Hash::make($data['password'])
+                'password' => Hash::make($data['password']),
             ]);
 
             $user->assignRole('Astrologer');
             $user->ensureWallet();
 
-            $image = null;
-            if ($request->hasFile('profile_image')) {
-                $file = $request->profile_image;
-                $ext = $file->getClientOriginalExtension();
-                $image = '_' . $data['phone'] . '_.' . $ext;
-                $file->move(public_path('uploads/astrologer_profile/'), $image);
+            $profileImageFile = $request->file('profile_image');
+            if (! $profileImageFile instanceof UploadedFile) {
+                throw ValidationException::withMessages([
+                    'profile_image' => 'The profile image upload is required.',
+                ]);
+            }
+
+            $profileImage = $uploadService->store($profileImageFile, 'uploads/astrologer_profile');
+            $uploadedPaths[] = $profileImage;
+
+            $documents = [];
+            foreach ($data['documents'] ?? [] as $index => $document) {
+                $documentFile = $request->file("documents.{$index}.file");
+                if (! $documentFile instanceof UploadedFile) {
+                    throw ValidationException::withMessages([
+                        "documents.{$index}.file" => 'The document upload is required.',
+                    ]);
+                }
+
+                $documentPath = $uploadService->store(
+                    $documentFile,
+                    'uploads/documents'
+                );
+                $uploadedPaths[] = $documentPath;
+                $documents[] = [
+                    'name' => $document['name'],
+                    'document_path' => $documentPath,
+                ];
             }
 
             $astrologer = Astrologer::create([
                 'user_id' => $user->id,
+                'bio' => $data['bio'] ?? null,
                 'expertise' => $data['expertise'],
                 'experience_years' => $data['experience_years'],
-                'profile_image' => 'uploads/astrologer_profile/' . $image,
+                'documents' => $documents ?: null,
+                'profile_image' => $profileImage,
+                'status' => 'pending_verification',
             ]);
 
             $token = $user->createToken('myastrosathi')->plainTextToken;
@@ -193,8 +231,9 @@ class AuthController extends Controller
                 'astrologer' => $astrologer,
                 'token' => $token,
             ], 200);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
+            $uploadService->delete($uploadedPaths);
             report($e);
 
             return response()->json([
