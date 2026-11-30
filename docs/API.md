@@ -25,6 +25,7 @@ Laravel 12 JSON API powering real-time Vedic astrology tools, horoscopes, AI ast
 
 ## Changes in this API update
 
+- **Added:** `GET /api/astrologer-verification-status` — Return the authenticated user and their astrologer profile `status` (or `null` when no astrologer profile exists).
 - **Added:** `GET /api/ai-astrologer/status` — Retrieve Acharya AI Astrologer online status (`0` or `1`).
 - **Added:** `GET /api/user/chat-sessions` — Retrieve user's past and active chat session history (paginated), matching the web app's chat sessions screen.
 - **Added:** `POST /api/astrologer/chats/{chatId}/reject` — Astrologer chat request rejection endpoint triggering real-time broadcasting (`ChatRequestRejected`) and tandem Firebase push notifications.
@@ -37,11 +38,20 @@ Laravel 12 JSON API powering real-time Vedic astrology tools, horoscopes, AI ast
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
+| GET | `/api/astrologer-verification-status` | Authenticated | Get the current user, including `user.astrologer.status` when an astrologer profile exists |
 | POST | `/api/sendOtp` | Public | Send login/register OTP (JSON: `{"phone":"9876543210"}`) |
 | POST | `/api/verifyOtp` | Public | Verify OTP and issue Sanctum token (JSON: `{"phone":"9876543210","otp":"123456"}`) |
 | POST | `/api/register-user` | Public | Register new user account |
 | POST | `/api/register-astrologer` | Public | Register new astrologer profile (Multipart) |
 | POST | `/api/logout` | Authenticated | Revoke current token |
+
+```http
+GET /api/astrologer-verification-status
+Authorization: Bearer <token>
+Accept: application/json
+```
+
+The response contains the authenticated `user`; `user.astrologer` includes only its `id`, `user_id`, and `status` fields and is `null` for accounts without an astrologer profile.
 
 - **Registration Field Requirements:**
   - **User Required Fields:** `name` (string), `phone` (string), `password` (string), `dob` (date), `birth_time` (string).

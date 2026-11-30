@@ -210,7 +210,13 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+
+        DB::transaction(function () use ($user) {
+            $user->device_token = null;
+            $user->save();
+            $user->currentAccessToken()->delete();
+        });
 
         return response()->json([
             'status' => 'success',

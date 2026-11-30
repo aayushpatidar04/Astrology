@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AstrologerController;
+use App\Http\Controllers\Api\AstrologerVerificationStatusController;
 use App\Http\Controllers\Api\AstroToolController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MainController;
@@ -15,6 +16,7 @@ Route::post('verifyOtp', [AuthController::class, 'verifyOtp'])->middleware('thro
 Route::post('/register-astrologer', [AuthController::class, 'registerAstrologer']);
 Route::post('/register-user', [AuthController::class, 'registerUser']);
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/astrologer-verification-status', [AstrologerVerificationStatusController::class, 'show']);
     Route::post('device-token', [AuthController::class, 'storeDeviceToken']);
     Route::post('test-notification', [MainController::class, 'testNotification']);
     Route::post('/logout', [AuthController::class, 'logout']);
