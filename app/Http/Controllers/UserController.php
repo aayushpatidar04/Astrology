@@ -83,7 +83,7 @@ class UserController extends Controller
     public function startChat($astrologerId)
     {
         $user = auth()->user()->load('wallet');
-        $astrologer = Astrologer::findOrFail($astrologerId);
+        $astrologer = Astrologer::human()->findOrFail($astrologerId);
 
         if (! $astrologer->online) {
             return redirect()->route('user.chat-with-astrologers')
@@ -133,6 +133,12 @@ class UserController extends Controller
             ?->user;
 
         abort_unless($astrologerUser?->hasRole('Astrologer') && $astrologerUser->astrologer, 422);
+
+        if (! in_array($astrologerUser->astrologer->status, ['active'])) {
+            return response()->json([
+                'message' => 'This astrologer is not activated.',
+            ], 403);
+        }
 
         if (! $astrologerUser->astrologer->online) {
             return response()->json([
@@ -200,6 +206,12 @@ class UserController extends Controller
             ?->user;
 
         abort_unless($astrologerUser?->hasRole('Astrologer') && $astrologerUser->astrologer, 422);
+
+        if (! in_array($astrologerUser->astrologer->status, ['active'])) {
+            return response()->json([
+                'message' => 'This astrologer is not activated.',
+            ], 403);
+        }
 
         if (! $astrologerUser->astrologer->online) {
             return response()->json([
@@ -478,7 +490,7 @@ class UserController extends Controller
     public function showCall($id)
     {
         $user = auth()->user()->load('wallet');
-        $astrologer = Astrologer::with('user')->findOrFail($id);
+        $astrologer = Astrologer::human()->with('user')->findOrFail($id);
 
         if (! $astrologer->online) {
             return redirect()->route('user.talk-to-astrologers')

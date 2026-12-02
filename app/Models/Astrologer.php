@@ -45,11 +45,16 @@ class Astrologer extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function scopeVerified($query)
+    {
+        return $query->whereIn('status', ['active']);
+    }
+
     public function scopeHuman($query)
     {
         return $query->whereHas('user', function($q) {
             $q->whereNotIn('email', ['acharya.ai@astrology.com', 'acharya.ai@myastrosathi.com']);
-        });
+        })->verified();
     }
 
     public function verifier()

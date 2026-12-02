@@ -46,3 +46,49 @@ test('chat and call directories include both online and offline astrologers', fu
             ->where('astrologers.data.1.online', false)
         );
 });
+
+test('directories and api exclude unverified astrologers', function () {
+    $customer = User::factory()->create();
+    $customer->assignRole(Role::findOrCreate('User', 'web'));
+
+    // Verified astrologer
+    $verifiedAstroUser = User::factory()->create();
+    $verifiedAstroUser->assignRole(Role::findOrCreate('Astrologer', 'web'));
+    Astrologer::create([
+        'user_id' => $verifiedAstroUser->id,
+        'expertise' => ['Vedic'],
+        'experience_years' => 5,
+        'profile_image' => 'verified.jpg',
+        'charged_call_price' => 10,
+        'charged_text_price' => 10,
+        'online' => true,
+        'status' => 'verified',
+    ]);
+
+    // Unverified astrologer (pending_verification)
+    $unverifiedAstroUser = User::factory()->create();
+    $unverifiedAstroUser->assignRole(Role::findOrCreate('Astrologer', 'web'));
+    Astrologer::create([
+        'user_id' => $unverifiedAstroUser->id,
+        'expertise' => ['Tarot'],
+        'experience_years' => 2,
+        'profile_image' => 'unverified.jpg',
+        'charged_call_price' => 10,
+        'charged_text_price' => 10,
+        'online' => true,
+        'status' => 'pending_verification',
+    ]);
+
+    $this->actingAs($customer)
+        ->get(route('user.chat-with-astrologers'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Astrologers/Index')
+            ->has('astrologers.data', 1)
+        );
+
+    $this->actingAs($customer, 'sanctum')
+        ->getJson('/api/astrologers')
+        ->assertOk()
+        ->assertJsonPath('astrologers.total', 1);
+});

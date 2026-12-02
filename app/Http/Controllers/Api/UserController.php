@@ -114,7 +114,7 @@ class UserController extends Controller
     public function startChat($astrologerId)
     {
         // Compatibility endpoint: this legacy route takes an astrologer user ID.
-        $astrologer = Astrologer::where('user_id', $astrologerId)->firstOrFail();
+        $astrologer = Astrologer::human()->where('user_id', $astrologerId)->firstOrFail();
         $chat = $this->findOrCreateChat(Auth::user(), $astrologer);
 
         return $this->startChatSession($chat->id);
@@ -126,7 +126,7 @@ class UserController extends Controller
             'astrologer_id' => ['required', 'integer', 'exists:astrologers,id'],
         ]);
 
-        $astrologer = Astrologer::with('user')->findOrFail($validated['astrologer_id']);
+        $astrologer = Astrologer::human()->with('user')->findOrFail($validated['astrologer_id']);
         $chat = $this->findOrCreateChat(Auth::user(), $astrologer);
 
         return response()->json([
@@ -161,6 +161,13 @@ class UserController extends Controller
         abort_unless($astrologerUser?->hasRole('Astrologer') && $astrologerUser->astrologer, 404);
 
         $astrologer = $astrologerUser->astrologer;
+        if (! in_array($astrologer->status, ['active'])) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'This astrologer is not verified.',
+            ], 403);
+        }
+
         if (! $astrologer->online) {
             return response()->json([
                 'status' => 'error',

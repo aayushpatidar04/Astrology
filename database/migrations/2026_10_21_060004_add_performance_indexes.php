@@ -9,6 +9,15 @@ return new class extends Migration
 {
     protected function indexExists(string $table, string $index): bool
     {
+        $connection = Schema::connection(null)->getConnection();
+        if ($connection->getDriverName() === 'sqlite') {
+            try {
+                $indexes = DB::select("PRAGMA index_list(`$table`)");
+                return collect($indexes)->contains(fn ($item) => $item->name === $index);
+            } catch (\Exception $e) {
+                return false;
+            }
+        }
         return collect(DB::select("SHOW INDEX FROM `$table`"))
             ->contains(fn ($item) => $item->Key_name === $index);
     }
