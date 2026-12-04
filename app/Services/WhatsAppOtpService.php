@@ -15,7 +15,7 @@ class WhatsAppOtpService
 {
     public function send(string $phone): void
     {
-        if ($phone === '1234567890') {
+        if ($phone === '9876543210') {
             $otp = '123456';
 
             PhoneOtp::updateOrCreate(
