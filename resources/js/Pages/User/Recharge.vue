@@ -1,6 +1,6 @@
 <script setup>
 import UserLayout from '@/Layouts/UserLayout.vue'
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { Icon } from '@iconify/vue'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 
@@ -10,6 +10,8 @@ const props = defineProps({
     specialOffers: Object,
     walletBalance: String
 })
+
+const page = usePage()
 
 const selectedPack = ref(null)
 const couponCode = ref('')
@@ -33,23 +35,76 @@ function applyCoupon() {
 
 const paying = ref(false)
 
-function proceedToPay() {
-    paying.value = true
-    axios.post(route('user.phonePe'), {
-        package_id: selectedPack.value?.id ?? null,
-        amount: Number(selectedPack.value?.amount ?? 0),
-        bonus_amount: Number(selectedPack.value?.bonus_amount ?? 0),
-        gst: Number(gst.value),
-        total_payable: Number(totalPayable.value),
-        coupon_code: couponCode.value || null,
+function loadRazorpayScript() {
+    return new Promise((resolve, reject) => {
+        if (window.Razorpay) {
+            resolve(true)
+            return
+        }
+        const script = document.createElement('script')
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+        script.onload = () => resolve(true)
+        script.onerror = () => reject(new Error('Razorpay checkout could not be loaded. Please check your connection and try again.'))
+        document.body.appendChild(script)
     })
-        .then(res => {
-            window.location.href = res.data.redirect_url; // redirect to PhonePe
+}
+
+async function proceedToPay() {
+    if (!selectedPack.value || paying.value) return
+    paying.value = true
+    try {
+        await loadRazorpayScript()
+
+        // Server computes amount (package + 18% GST) and creates the Razorpay order.
+        const res = await axios.post(route('user.razorpay.create'), {
+            package_id: selectedPack.value.id,
         })
-        .catch(() => {
+        const data = res.data
+        const checkoutUser = page.props.auth?.user ?? {}
+
+        const rzp = new window.Razorpay({
+            key: data.key,
+            order_id: data.order_id,
+            amount: data.amount,
+            currency: data.currency,
+            name: 'My Astro Sathi',
+            description: 'Wallet recharge',
+            theme: { color: '#FF7010' },
+            prefill: {
+                name: checkoutUser.name ?? '',
+                email: checkoutUser.email ?? '',
+                contact: checkoutUser.phone ?? '',
+            },
+            modal: {
+                ondismiss: () => { paying.value = false },
+            },
+            handler: async (response) => {
+                try {
+                    const verifyRes = await axios.post(route('user.razorpay.verify'), {
+                        package_id: selectedPack.value?.id ?? null,
+                        temp_order_id: data.temp_order_id,
+                        razorpay_order_id: response.razorpay_order_id,
+                        razorpay_payment_id: response.razorpay_payment_id,
+                        razorpay_signature: response.razorpay_signature,
+                    })
+                    alert(`✅ ${verifyRes.data.message ?? 'Payment successful! Wallet credited.'}`)
+                    router.visit(route('user.chat-with-astrologers'))
+                } catch (err) {
+                    alert(`❌ ${err.response?.data?.message ?? 'Payment verification failed. Please contact support.'}`)
+                } finally {
+                    paying.value = false
+                }
+            },
+        })
+        rzp.on('payment.failed', () => {
             paying.value = false
-            alert('❌ Payment request failed.');
-        });
+            alert('❌ Payment failed. Please try again.')
+        })
+        rzp.open()
+    } catch (err) {
+        paying.value = false
+        alert(`❌ ${err.response?.data?.message ?? err.message ?? 'Payment request failed.'}`)
+    }
 }
 
 const gst = computed(() => selectedPack.value ? (selectedPack.value.amount * 0.18).toFixed(2) : '0.00')

@@ -110,7 +110,8 @@ Route::middleware(['auth', 'verified', 'role:User'])->group(function () {
     Route::post('/user/chats/{id}/message', [UserController::class, 'storeMessage'])->name('user.chat.storeMessage');
     Route::get('/user/chat-sessions', [UserController::class, 'chatSessions'])->name('user.chat.sessions');
     Route::get('/user/recharge', [UserController::class, 'recharge'])->name('user.recharge');
-    Route::post('/user/phonepe', [UserController::class, 'phonePe'])->name('user.phonePe');
+    Route::post('/user/razorpay/create-order', [UserController::class, 'razorpayCreateOrder'])->name('user.razorpay.create');
+    Route::post('/user/razorpay/verify', [UserController::class, 'razorpayVerifyPayment'])->name('user.razorpay.verify');
 
     Route::get('/user/talk-to-astrologers', [UserController::class, 'talkToAstrologers'])->name('user.talk-to-astrologers');
     Route::get('/user/call/{id}', [UserController::class, 'showCall'])->name('user.call.show');
@@ -124,8 +125,6 @@ Route::middleware(['auth', 'verified', 'role:User'])->group(function () {
     Route::post('/user/astrologers/{astrologer}/reviews', [UserController::class, 'storeReview'])->name('user.astrologer.review');
     
 });
-Route::any('user/response/{id}', [MainController::class, 'phonePeResponse'])->name('user.response');
-Route::any('user/response-api/{id}', [MainController::class, 'phonePeResponseApi'])->name('user.response.api');
 Route::get('user-call-web-view/{astrologer_id}/{user_id}', [MainController::class, 'callWebView']);
 Route::get('astrologer-call-web-view/{astrologer_id}/{user_id}', [MainController::class, 'astrologerCallWebView']);
 

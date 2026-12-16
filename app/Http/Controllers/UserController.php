@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\CallSignal;
 use App\Events\IncomingAstrologerRequest;
 use App\Events\MessageSent;
+use App\Exceptions\RazorpayException;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\StoreReviewRequest;
 use App\Models\Astrologer;
@@ -14,13 +15,12 @@ use App\Models\ChatMessage;
 use App\Models\ChatSession;
 use App\Models\Order;
 use App\Models\RechargePackage;
-use App\Models\TempOrder;
 use App\Models\User;
+use App\Services\RazorpayPaymentService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
@@ -374,70 +374,78 @@ class UserController extends Controller
         ]);
     }
 
-    public function phonePe(Request $request)
+    /**
+     * Step 1: Create Razorpay Order for the selected recharge package.
+     * Amounts are computed server-side; client-sent amounts are ignored.
+     */
+    public function razorpayCreateOrder(Request $request, RazorpayPaymentService $razorpayService)
     {
         $validated = $request->validate([
-            'package_id' => 'required|exists:recharge_packages,id',
-            'amount' => 'required|numeric',
-            'bonus_amount' => 'nullable|numeric',
-            'gst' => 'required|numeric',
-            'total_payable' => 'required|numeric',
-            'coupon_code' => 'nullable',
+            'package_id' => ['required', 'integer', 'exists:recharge_packages,id'],
         ]);
-        $user = auth()->user();
 
-        $tempOrder = TempOrder::create([
-            'user_id'        => $user->id,
-            'phone'        => $user->phone,
-            'recharge_package_id'     => $request->package_id,
-            'amount'         => $request->amount,
-            'bonus_amount'   => $request->bonus_amount ?? 0,
-            'payable_amount'   => $request->total_payable ?? 0,
-            'status'         => 'pending',
-            'payment_gateway' => 'phonepe',
-            'transaction_ref' => uniqid('txn_'),
-        ]);
-        $data = [
-            'merchantId' => 'MYASTROSATHIONLINE',
-            // 'merchantId' => 'PGTESTPAYUAT86',
-            'merchantOrderId' => $tempOrder->transaction_ref,
-            'merchantUserId' => 'MUID' . $user->id,
-            'amount' => intval($request->total_payable * 100),
-            'redirectMode' => 'GET',
-            'mobileNumber' => $user->phone ?? '9999999999',
-            'paymentFlow' => [
-                'type' => 'PG_CHECKOUT',
-                'merchantUrls' => [
-                    'redirectUrl' => route('user.response', ['id' => $tempOrder->id]),
-                ],
-            ],
-        ];
-        
-        $tokenResponse = Http::asForm()->post(
-            'https://api.phonepe.com/apis/identity-manager/v1/oauth/token',
-            [
-                'client_id'     => 'SU2605291038460969015418',
-                'client_secret' => 'b074e043-6df9-459a-84b3-a0d9bbca5e5d',
-                'grant_type'    => 'client_credentials',
-            ]
-        );
+        $package = RechargePackage::findOrFail($validated['package_id']);
 
-        $token = $tokenResponse->json()['access_token'];
+        try {
+            $order = $razorpayService->createOrder(auth()->user(), $package);
+        } catch (RazorpayException $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], $e->statusCode);
+        }
 
-        // Sandbox URL
-        // $url = "https://api-preprod.phonepe.com/apis/pg-sandbox/pg/v1/pay";
-        $url = "https://api.phonepe.com/apis/pg/checkout/v2/pay";
-
-        // Send request using Laravel HTTP client
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-            'Authorization' => 'O-Bearer ' . $token,
-        ])->post($url, $data);
-
-        $rData = $response->json();
-        // \Log::info($rData);
         return response()->json([
-            'redirect_url' => $rData['redirectUrl'] ?? null,
+            'status' => 'success',
+            'key' => $order['key'],
+            'order_id' => $order['order_id'],
+            'amount' => $order['amount'],
+            'currency' => $order['currency'],
+            'temp_order_id' => $order['temp_order_id'],
+        ]);
+    }
+
+    /**
+     * Step 2: Verify Razorpay signature (Checkout.js handler) & credit wallet.
+     */
+    public function razorpayVerifyPayment(Request $request, RazorpayPaymentService $razorpayService)
+    {
+        $validated = $request->validate([
+            'package_id' => ['nullable', 'integer'],
+            'temp_order_id' => ['nullable', 'integer'],
+            'razorpay_order_id' => ['required', 'string'],
+            'razorpay_payment_id' => ['required', 'string'],
+            'razorpay_signature' => ['required', 'string'],
+        ]);
+
+        try {
+            $result = $razorpayService->verifyAndSettle(
+                auth()->user(),
+                $validated['razorpay_order_id'],
+                $validated['razorpay_payment_id'],
+                $validated['razorpay_signature'],
+                $validated['temp_order_id'] ?? null
+            );
+        } catch (RazorpayException $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], $e->statusCode);
+        }
+
+        if ($result['outcome'] === 'already_credited') {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Payment verified! Your wallet has been credited.',
+                'wallet_balance' => $result['wallet_balance'],
+            ]);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Payment successful! Wallet credited.',
+            'order' => $result['order'],
+            'wallet_balance' => $result['wallet_balance'],
         ]);
     }
 

@@ -20,7 +20,7 @@ class TempOrder extends Model
         'transaction_ref',
     ];
 
-    protected $cast = [
+    protected $casts = [
         'amount' => 'decimal:2',
         'bonus_amount' => 'decimal:2',
         'payable_amount' => 'decimal:2',

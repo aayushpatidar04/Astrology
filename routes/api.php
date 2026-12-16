@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AstrologerVerificationStatusController;
 use App\Http\Controllers\Api\AstroToolController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MainController;
+use App\Http\Controllers\Api\RazorpayWebhookController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,8 @@ Route::post('sendOtp', [AuthController::class, 'sendOtp'])->middleware('throttle
 Route::post('verifyOtp', [AuthController::class, 'verifyOtp'])->middleware('throttle:6,1');
 Route::post('/register-astrologer', [AuthController::class, 'registerAstrologer']);
 Route::post('/register-user', [AuthController::class, 'registerUser']);
+// Razorpay server-to-server webhook (public; signature-verified in controller)
+Route::post('/webhooks/razorpay', RazorpayWebhookController::class);
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/astrologer-verification-status', [AstrologerVerificationStatusController::class, 'show']);
     Route::post('device-token', [AuthController::class, 'storeDeviceToken']);
@@ -73,7 +76,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/recharge', [UserController::class, 'recharge']);
         Route::get('/wallet', [UserController::class, 'wallet']);
         Route::post('/end-chat/{chatId}', [UserController::class, 'endChat']);
-        Route::get('/user/phonepe/webview/{package_id}', [UserController::class, 'phonePeWebView']);
+        Route::post('/user/razorpay/create-order', [UserController::class, 'razorpayCreateOrder']);
+        Route::post('/user/razorpay/verify', [UserController::class, 'razorpayVerifyPayment']);
         Route::post('/astrologers/{astrologerId}/reviews', [UserController::class, 'storeReview']);
 
         Route::post('/call/start', [UserController::class, 'start']);
