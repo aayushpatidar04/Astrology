@@ -32,7 +32,7 @@ const columns = [
         </div>
 
         <div class="adm-card adm-table">
-            <VueGoodTable :columns="columns" :rows="recipients" :paginate="true" :search-options="{ enabled: true }"
+            <VueGoodTable :columns="columns" :rows="recipients.data" :paginate="true" :search-options="{ enabled: true }"
                 :lineNumbers="true" :pagination-options="{ enabled: true, perPage: 10 }">
                 <template #table-row="props">
                     <span v-if="props.column.field === 'phone'">
