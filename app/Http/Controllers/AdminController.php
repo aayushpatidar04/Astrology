@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\RechargePackage;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\WhatsappOtpRecipient;
 use App\Services\AstrologerWalletService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -692,6 +693,15 @@ class AdminController extends Controller
 
         return inertia('Dashboard/Admin/Transactions/Index', [
             'transactions' => $transactions,
+        ]);
+    }
+
+    public function whatsappOtpRecipients()
+    {
+        $recipients = WhatsappOtpRecipient::latest('sent_at')->paginate(20);
+
+        return Inertia::render('Dashboard/Admin/WhatsAppOtpRecipients/Index', [
+            'recipients' => $recipients,
         ]);
     }
 

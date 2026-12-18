@@ -44,6 +44,11 @@ const navItems = [
         route: "admin.transactions.index",
         icon: "mdi:swap-horizontal",
     },
+    {
+        label: "OTP Recipients",
+        route: "admin.whatsapp-otp-recipients",
+        icon: "mdi:cellphone-sms",
+    },
 ];
 
 const page = usePage();

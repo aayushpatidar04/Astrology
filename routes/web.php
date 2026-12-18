@@ -84,6 +84,7 @@ Route::middleware(['auth', 'verified', 'role:Admin'])->group(function () {
     Route::post('/admin/transactions', [AdminController::class, 'transactionStore'])->name('admin.transactions.store');
 
     Route::get('/users', [AdminController::class, 'users'])->name('admin.users');
+    Route::get('/admin/whatsapp-otp-recipients', [AdminController::class, 'whatsappOtpRecipients'])->name('admin.whatsapp-otp-recipients');
 });
 
 Route::middleware(['auth', 'verified', 'role:Astrologer'])->group(function () {
