@@ -49,6 +49,11 @@ const navItems = [
         route: "admin.whatsapp-otp-recipients",
         icon: "mdi:cellphone-sms",
     },
+    {
+        label: "Live Requests",
+        route: "admin.live-requests.index",
+        icon: "mdi:headset-outline",
+    },
 ];
 
 const page = usePage();

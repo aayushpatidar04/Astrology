@@ -57,3 +57,7 @@ Broadcast::channel('call.{roomId}', function ($user, $roomId) {
 
     return false;
 });
+
+Broadcast::channel('admin-live-requests', function ($user) {
+    return $user && $user->hasRole('Admin');
+});

@@ -6,11 +6,13 @@ use App\Events\AstrologerStatusChanged;
 use App\Events\AstrologerStatusUpdated;
 use App\Events\MessageSent;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\AdminLiveRequest;
 use App\Models\CallHistory;
 use App\Models\Chat;
 use App\Models\ChatMessage;
 use App\Models\ChatSession;
 use App\Models\User;
+use App\Services\AdminLiveRequestService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -159,6 +161,22 @@ class AstrologerController extends Controller
 
         broadcast(new MessageSent($message))->toOthers();
 
+        // If this is the astrologer's first message in the chat, mark the live
+        // request as responded so the admin portal reflects pickup in real time.
+        $astrologerMessageCount = ChatMessage::where('chat_id', $chat->id)
+            ->where('user_id', Auth::id())
+            ->count();
+        if ($astrologerMessageCount === 1) {
+            $liveRequest = AdminLiveRequest::where('chat_id', $chat->id)
+                ->where('type', AdminLiveRequest::TYPE_CHAT)
+                ->where('status', AdminLiveRequest::STATUS_PENDING)
+                ->latest('started_at')
+                ->first();
+            if ($liveRequest) {
+                app(AdminLiveRequestService::class)->markResponded($liveRequest->id);
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => $message,
@@ -292,6 +310,15 @@ class AstrologerController extends Controller
                 'ended_by' => 'astrologer',
                 'ended_at' => now(),
             ]);
+
+        // Mark the live request as rejected for the admin portal.
+        $liveRequest = AdminLiveRequest::where('chat_id', $chatId)
+            ->whereIn('status', [AdminLiveRequest::STATUS_PENDING, AdminLiveRequest::STATUS_RESPONDED])
+            ->latest('started_at')
+            ->first();
+        if ($liveRequest) {
+            app(AdminLiveRequestService::class)->markRejected($liveRequest->id);
+        }
 
         $astrologerName = Auth::user()->name;
 

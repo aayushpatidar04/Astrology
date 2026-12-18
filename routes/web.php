@@ -1,6 +1,7 @@
 <?php
 
 use App\Events\CallSignal;
+use App\Http\Controllers\Admin\AdminLiveRequestController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AstrologerController;
 use App\Http\Controllers\AstroToolController;
@@ -85,6 +86,13 @@ Route::middleware(['auth', 'verified', 'role:Admin'])->group(function () {
 
     Route::get('/users', [AdminController::class, 'users'])->name('admin.users');
     Route::get('/admin/whatsapp-otp-recipients', [AdminController::class, 'whatsappOtpRecipients'])->name('admin.whatsapp-otp-recipients');
+
+    // Live chat & call request tracking (real-time admin portal)
+    Route::get('/admin/live-requests', [AdminLiveRequestController::class, 'index'])->name('admin.live-requests.index');
+    Route::post('/admin/live-requests/{liveRequest}/respond', [AdminLiveRequestController::class, 'respond'])->name('admin.live-requests.respond');
+    Route::post('/admin/live-requests/{liveRequest}/reject', [AdminLiveRequestController::class, 'reject'])->name('admin.live-requests.reject');
+    Route::post('/admin/live-requests/{liveRequest}/end', [AdminLiveRequestController::class, 'end'])->name('admin.live-requests.end');
+    Route::post('/admin/live-requests/{liveRequest}/notify', [AdminLiveRequestController::class, 'notify'])->name('admin.live-requests.notify');
 });
 
 Route::middleware(['auth', 'verified', 'role:Astrologer'])->group(function () {

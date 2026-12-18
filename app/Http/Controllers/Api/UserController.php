@@ -9,6 +9,7 @@ use App\Exceptions\RazorpayException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\StoreReviewRequest;
+use App\Models\AdminLiveRequest;
 use App\Models\Astrologer;
 use App\Models\CallHistory;
 use App\Models\Chat;
@@ -17,6 +18,7 @@ use App\Models\ChatSession;
 use App\Models\Order;
 use App\Models\RechargePackage;
 use App\Models\User;
+use App\Services\AdminLiveRequestService;
 use App\Services\AstrologerWalletService;
 use App\Services\ChatSessionSettlementService;
 use App\Services\FirebaseNotificationService;
@@ -193,6 +195,15 @@ class UserController extends Controller
                 $user->id,
                 $user->name
             ));
+
+            // Record a pending live request for the admin portal (real-time tracking).
+            app(AdminLiveRequestService::class)->recordStart(
+                AdminLiveRequest::TYPE_CHAT,
+                $user,
+                $astrologerUser,
+                $chat->id,
+                (string) $chat->id
+            );
         }
 
         return response()->json([
@@ -583,6 +594,15 @@ class UserController extends Controller
             Auth::user()->name
         ));
 
+        // Record a pending live request for the admin portal (real-time tracking).
+        app(AdminLiveRequestService::class)->recordStart(
+            AdminLiveRequest::TYPE_CALL,
+            Auth::user(),
+            $astrologerUser,
+            $chat->id,
+            (string) $chat->id
+        );
+
         broadcast(new CallSignal(
             $chat->id,
             'call_started',
@@ -763,6 +783,21 @@ class UserController extends Controller
 
             $callHistory->update($updateData);
             $callHistory->refresh();
+
+            // Sync live-request tracking for the admin portal.
+            $liveRequest = AdminLiveRequest::where('chat_id', $chat->id)
+                ->where('type', AdminLiveRequest::TYPE_CALL)
+                ->whereIn('status', [AdminLiveRequest::STATUS_PENDING, AdminLiveRequest::STATUS_RESPONDED])
+                ->latest('started_at')
+                ->first();
+
+            if ($liveRequest) {
+                if ($request->status === 'answered') {
+                    app(AdminLiveRequestService::class)->markResponded($liveRequest->id);
+                } elseif (in_array($request->status, ['ended', 'failed', 'missed'])) {
+                    app(AdminLiveRequestService::class)->markEnded($liveRequest->id, $callHistory->duration);
+                }
+            }
         }
 
         return response()->json([
