@@ -31,6 +31,19 @@ const statusBadgeClass = (status) => {
 
 const typeLabel = (type) => type === 'call' ? 'Call' : 'Chat';
 
+const columns = [
+    { label: "Type", field: "type" },
+    { label: "Customer", field: "customer" },
+    { label: "Astrologer", field: "astrologer" },
+    { label: "Room", field: "room" },
+    { label: "Status", field: "status" },
+    { label: "Started At", field: "started_at" },
+    { label: "Responded At", field: "responded_at" },
+    { label: "Ended At", field: "ended_at" },
+    { label: "Duration", field: "duration" },
+    { label: "Actions", field: "actions", sortable: false },
+]
+
 const findRowIndex = (id) => rows.value.findIndex(r => r.id === id);
 
 const applyRealTimeUpdate = (payload) => {
