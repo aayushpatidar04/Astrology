@@ -8,6 +8,7 @@ use App\Events\MessageSent;
 use App\Exceptions\RazorpayException;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\StoreReviewRequest;
+use App\Models\AdminLiveRequest;
 use App\Models\Astrologer;
 use App\Models\CallHistory;
 use App\Models\Chat;
@@ -16,6 +17,7 @@ use App\Models\ChatSession;
 use App\Models\Order;
 use App\Models\RechargePackage;
 use App\Models\User;
+use App\Services\AdminLiveRequestService;
 use App\Services\RazorpayPaymentService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -154,6 +156,15 @@ class UserController extends Controller
             Auth::user()->name
         ));
 
+        // Record pending live request for admin portal (real-time tracking).
+        app(AdminLiveRequestService::class)->recordStart(
+            AdminLiveRequest::TYPE_CHAT,
+            Auth::user(),
+            $astrologerUser,
+            $chat->id,
+            (string) $chat->id
+        );
+
         return response()->json(['status' => 'requested']);
     }
 
@@ -248,6 +259,15 @@ class UserController extends Controller
             Auth::id(),
             Auth::user()->name
         ));
+
+        // Record pending live request for admin portal (real-time tracking).
+        app(AdminLiveRequestService::class)->recordStart(
+            AdminLiveRequest::TYPE_CALL,
+            Auth::user(),
+            $astrologerUser,
+            $chat->id,
+            (string) $chat->id
+        );
 
         broadcast(new CallSignal(
             $chat->id,

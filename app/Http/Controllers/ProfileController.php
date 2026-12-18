@@ -6,11 +6,13 @@ use App\Events\AstrologerStatusUpdated;
 use App\Events\CallSignal;
 use App\Events\TypingEvent;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\AdminLiveRequest;
 use App\Models\CallHistory;
 use App\Models\Chat;
 use App\Models\ChatSession;
 use App\Models\User;
 use App\Models\UserWallet;
+use App\Services\AdminLiveRequestService;
 use App\Services\AstrologerWalletService;
 use App\Services\ChatSessionSettlementService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -156,6 +158,15 @@ class ProfileController extends Controller
             $validated['reason'] ?? null
         );
 
+        // Mark live request as ended for admin portal.
+        $liveRequest = AdminLiveRequest::where('chat_id', $chat->id)
+            ->whereIn('status', [AdminLiveRequest::STATUS_PENDING, AdminLiveRequest::STATUS_RESPONDED])
+            ->latest('started_at')
+            ->first();
+        if ($liveRequest) {
+            app(AdminLiveRequestService::class)->markEnded($liveRequest->id, $elapsedSeconds);
+        }
+
         return response()->json([
             'success'   => true,
             'deduction' => $deduction,
@@ -254,6 +265,19 @@ class ProfileController extends Controller
             return $deduction;
         });
 
+        // Mark live request as ended/rejected for admin portal.
+        $liveRequest = AdminLiveRequest::where('chat_id', $chat->id)
+            ->whereIn('status', [AdminLiveRequest::STATUS_PENDING, AdminLiveRequest::STATUS_RESPONDED])
+            ->latest('started_at')
+            ->first();
+        if ($liveRequest) {
+            if (in_array($validated['status'], ['rejected', 'missed', 'failed'])) {
+                app(AdminLiveRequestService::class)->markRejected($liveRequest->id);
+            } else {
+                app(AdminLiveRequestService::class)->markEnded($liveRequest->id, $elapsedSeconds);
+            }
+        }
+
         return response()->json([
             'success' => true,
             'deduction' => $deduction,
@@ -290,6 +314,23 @@ class ProfileController extends Controller
 
             $callHistory->update($updateData);
             $callHistory->refresh();
+
+            // Sync live-request tracking for the admin portal.
+            $liveRequest = AdminLiveRequest::where('chat_id', $chat->id)
+                ->where('type', AdminLiveRequest::TYPE_CALL)
+                ->whereIn('status', [AdminLiveRequest::STATUS_PENDING, AdminLiveRequest::STATUS_RESPONDED])
+                ->latest('started_at')
+                ->first();
+
+            if ($liveRequest) {
+                if ($request->status === 'answered') {
+                    app(AdminLiveRequestService::class)->markResponded($liveRequest->id);
+                } elseif ($request->status === 'missed') {
+                    app(AdminLiveRequestService::class)->markRejected($liveRequest->id);
+                } elseif (in_array($request->status, ['ended', 'failed'])) {
+                    app(AdminLiveRequestService::class)->markEnded($liveRequest->id, $callHistory->duration);
+                }
+            }
         }
 
         return response()->json([

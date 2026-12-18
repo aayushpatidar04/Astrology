@@ -458,6 +458,15 @@ class UserController extends Controller
             $validated['reason'] ?? null
         );
 
+        // Mark live request as ended for admin portal.
+        $liveRequest = AdminLiveRequest::where('chat_id', $chat->id)
+            ->whereIn('status', [AdminLiveRequest::STATUS_PENDING, AdminLiveRequest::STATUS_RESPONDED])
+            ->latest('started_at')
+            ->first();
+        if ($liveRequest) {
+            app(AdminLiveRequestService::class)->markEnded($liveRequest->id, $elapsedSeconds);
+        }
+
         return response()->json([
             'success' => true,
             'deduction' => $deduction,
@@ -714,6 +723,19 @@ class UserController extends Controller
             return $deduction;
         });
 
+        // Mark live request as ended/rejected for admin portal.
+        $liveRequest = AdminLiveRequest::where('chat_id', $chat->id)
+            ->whereIn('status', [AdminLiveRequest::STATUS_PENDING, AdminLiveRequest::STATUS_RESPONDED])
+            ->latest('started_at')
+            ->first();
+        if ($liveRequest) {
+            if (in_array($validated['status'], ['rejected', 'missed', 'failed'])) {
+                app(AdminLiveRequestService::class)->markRejected($liveRequest->id);
+            } else {
+                app(AdminLiveRequestService::class)->markEnded($liveRequest->id, $elapsedSeconds);
+            }
+        }
+
         return response()->json([
             'success' => true,
             'deduction' => $deduction,
@@ -794,7 +816,9 @@ class UserController extends Controller
             if ($liveRequest) {
                 if ($request->status === 'answered') {
                     app(AdminLiveRequestService::class)->markResponded($liveRequest->id);
-                } elseif (in_array($request->status, ['ended', 'failed', 'missed'])) {
+                } elseif ($request->status === 'missed') {
+                    app(AdminLiveRequestService::class)->markRejected($liveRequest->id);
+                } elseif (in_array($request->status, ['ended', 'failed'])) {
                     app(AdminLiveRequestService::class)->markEnded($liveRequest->id, $callHistory->duration);
                 }
             }

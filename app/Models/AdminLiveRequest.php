@@ -73,4 +73,29 @@ class AdminLiveRequest extends Model
     {
         return $query->where('status', self::STATUS_ENDED);
     }
+
+    public function getUserNameAttribute(): string
+    {
+        return $this->user->name ?? '';
+    }
+
+    public function getUserPhoneAttribute(): ?string
+    {
+        return $this->user->phone;
+    }
+
+    public function getAstrologerNameAttribute(): string
+    {
+        return $this->astrologer->name ?? '';
+    }
+
+    public function getAstrologerPhoneAttribute(): ?string
+    {
+        return $this->astrologer->phone;
+    }
+
+    public function getRoomAttribute(): string
+    {
+        return $this->room_id ?? $this->chat_id ?? '-';
+    }
 }

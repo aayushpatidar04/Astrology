@@ -3,7 +3,7 @@
 namespace App\Events;
 
 use App\Models\AdminLiveRequest;
-use Illuminate\Broadcasting\Channel;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -25,9 +25,9 @@ class AdminLiveRequestBroadcast implements ShouldBroadcastNow
     {
     }
 
-    public function broadcastOn(): Channel
+    public function broadcastOn(): PrivateChannel
     {
-        return new Channel('admin-live-requests');
+        return new PrivateChannel('admin-live-requests');
     }
 
     public function broadcastWith(): array
