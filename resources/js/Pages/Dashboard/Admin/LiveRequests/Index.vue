@@ -192,7 +192,7 @@ const notifyAstrologer = async (id) => {
                         </div>
                     </span>
                     <span v-else-if="props.column.field === 'room'">
-                        {{ props.row.room_id ?? props.row.chat_id }}
+                        {{ props.row.room ?? props.row.room_id ?? props.row.chat_id }}
                     </span>
                     <span v-else-if="props.column.field === 'status'">
                         <span :class="statusBadgeClass(props.row.status)">{{ props.row.status }}</span>

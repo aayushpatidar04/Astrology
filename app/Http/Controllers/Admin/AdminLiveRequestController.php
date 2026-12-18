@@ -27,6 +27,17 @@ class AdminLiveRequestController extends Controller
 
         $requests = $query->paginate(20)->withQueryString();
 
+        // Flatten related user/astrologer data so the admin table shows names/phones
+        // both on initial load (refresh) and on real-time broadcast updates.
+        $requests->getCollection()->transform(function ($request) {
+            $request->user_name = $request->user?->name ?? '';
+            $request->user_phone = $request->user?->phone ?? null;
+            $request->astrologer_name = $request->astrologer?->name ?? '';
+            $request->astrologer_phone = $request->astrologer?->phone ?? null;
+            $request->room = $request->room_id ?? $request->chat_id ?? '-';
+            return $request;
+        });
+
         $stats = [
             'pending' => AdminLiveRequest::pending()->count(),
             'responded' => AdminLiveRequest::responded()->count(),
