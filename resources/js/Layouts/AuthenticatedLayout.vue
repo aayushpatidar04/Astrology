@@ -52,12 +52,12 @@ const navItems = [
     {
         label: "OTP Recipients",
         route: "admin.whatsapp-otp-recipients",
-        icon: "mdi:cellphone-sms",
+        icon: "mdi:cellphone-message",
     },
     {
         label: "Live Requests",
         route: "admin.live-requests.index",
-        icon: "mdi:headset-outline",
+        icon: "mdi:headset",
     },
 ];
 
