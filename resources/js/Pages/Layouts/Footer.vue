@@ -71,8 +71,8 @@ function scrollToTop() {
                     <Icon icon="mdi:map-marker" class="text-primary mr-1 shrink-0" /> Indore - 452001, Madhya Pradesh,
                     India
                 </p>
-                <a href="tel:+919691565883" class="footer-link text-sm mb-2 flex items-center text-black">
-                    <Icon icon="mdi:phone" class="text-primary mr-1 shrink-0" /> +91 96915 65883
+                <a href="tel:+919203855864" class="footer-link text-sm mb-2 flex items-center text-black">
+                    <Icon icon="mdi:phone" class="text-primary mr-1 shrink-0" /> +91 92038 55864
                 </a>
                 <a href="mailto:myastrosathi15@gmail.com" class="footer-link text-sm mb-4 flex items-center text-black">
                     <Icon icon="mdi:email" class="text-primary mr-1 shrink-0" /> myastrosathi15@gmail.com
@@ -91,7 +91,7 @@ function scrollToTop() {
         <!-- Bottom Bar -->
         <div
             class="relative max-w-7xl mx-auto border-t border-black/15 mt-10 pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-black">
-            <span>&copy; {{ year }} MyAstroSathi. All rights reserved. Designed with cosmic care by <a href="https://www.intouchsoftware.co.in" target="_blank" class="text-primary hover:underline">InTouch Software Solutions</a>.</span>
+            <span>&copy; {{ year }} MyAstroSathi. All rights reserved. Designed with by <a href="https://www.intouchsoftware.co.in" target="_blank" class="text-primary hover:underline">InTouch Software Solutions</a>.</span>
             <button @click="scrollToTop" aria-label="Back to top"
                 class="flex items-center gap-1 rounded-full bg-white/50 px-3 py-1 font-medium transition duration-300 hover:-translate-y-0.5 hover:bg-primary hover:text-white">
                 <Icon icon="mdi:arrow-up" width="16" /> Back to top

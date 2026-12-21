@@ -7,8 +7,8 @@
         <div class="space-y-4 text-gray-700">
             <p>
                 <strong>Phone:</strong>
-                <a href="tel:9691565883" class="text-orange-500 hover:underline">
-                    9691565883
+                <a href="tel:9203855864" class="text-orange-500 hover:underline">
+                    9203855864
                 </a>
             </p>
 
@@ -19,10 +19,10 @@
                 </a>
             </p>
 
-            <p>
+            <!-- <p>
                 <strong>Address:</strong>
                 12 EXT Lokmanya Nagar, Indore
-            </p>
+            </p> -->
         </div>
     </div>
 

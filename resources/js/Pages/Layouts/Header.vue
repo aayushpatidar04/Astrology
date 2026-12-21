@@ -119,9 +119,9 @@ onBeforeUnmount(() => {
 
             <!-- Contact Info -->
             <div class="hidden lg:flex items-center gap-6">
-                <a href="tel:+919691565883"
+                <a href="tel:+919203855864"
                     class="flex items-center text-primary transition hover:text-primary-dark">
-                    <Icon icon="mdi:phone" width="18" height="18" class="mr-1" /> <b>+91 96915 65883</b>
+                    <Icon icon="mdi:phone" width="18" height="18" class="mr-1" /> <b>+91 92038 55864</b>
                 </a>
                 <a href="mailto:myastrosathi15@gmail.com"
                     class="flex items-center text-primary transition hover:text-primary-dark">
