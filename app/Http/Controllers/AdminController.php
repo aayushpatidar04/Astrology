@@ -705,6 +705,17 @@ class AdminController extends Controller
         ]);
     }
 
+    public function userRecharges()
+    {
+        $recharges = Order::with(['user', 'package'])
+            ->latest('created_at')
+            ->paginate(20);
+
+        return Inertia::render('Dashboard/Admin/UserRecharges/Index', [
+            'recharges' => $recharges,
+        ]);
+    }
+
     // Store new transaction (manual entry)
     public function transactionStore(Request $request)
     {

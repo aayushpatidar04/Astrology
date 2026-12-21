@@ -45,6 +45,11 @@ const navItems = [
         icon: "mdi:swap-horizontal",
     },
     {
+        label: "User Recharges",
+        route: "admin.user-recharges.index",
+        icon: "mdi:cash-multiple",
+    },
+    {
         label: "OTP Recipients",
         route: "admin.whatsapp-otp-recipients",
         icon: "mdi:cellphone-sms",

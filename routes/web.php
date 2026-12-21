@@ -86,6 +86,7 @@ Route::middleware(['auth', 'verified', 'role:Admin'])->group(function () {
 
     Route::get('/users', [AdminController::class, 'users'])->name('admin.users');
     Route::get('/admin/whatsapp-otp-recipients', [AdminController::class, 'whatsappOtpRecipients'])->name('admin.whatsapp-otp-recipients');
+    Route::get('/admin/user-recharges', [AdminController::class, 'userRecharges'])->name('admin.user-recharges.index');
 
     // Live chat & call request tracking (real-time admin portal)
     Route::get('/admin/live-requests', [AdminLiveRequestController::class, 'index'])->name('admin.live-requests.index');
