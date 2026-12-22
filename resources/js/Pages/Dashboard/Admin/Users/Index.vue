@@ -16,6 +16,7 @@ const columns = [
     { label: "Location", field: "location" },
     { label: "Languages", field: "languages" },
     { label: "Joined On", field: "created_at" },
+    { label: "Wallet Balance", field: "wallet_balance" },
     { label: "Actions", field: "actions", sortable: false },
 ]
 </script>
@@ -63,6 +64,9 @@ const columns = [
                     </span>
                     <span v-else-if="props.column.field === 'created_at'">
                         {{ dayjs(props.row.created_at).format("D MMM, YYYY HH:mm:ss") }}
+                    </span>
+                    <span v-else-if="props.column.field === 'wallet_balance'" class="adm-strong" style="color: #15803d">
+                        ₹{{ props.row.wallet?.balance ?? 0 }}
                     </span>
                     <span v-else-if="props.column.field === 'actions'" class="adm-row">
 

@@ -624,7 +624,7 @@ class AdminController extends Controller
             ]
         );
 
-        $users = User::with(['details'])->role('User')->get();
+        $users = User::with(['details', 'wallet'])->role('User')->get();
         return Inertia::render('Dashboard/Admin/Users/Index', [
             'users' => $users
         ]);
