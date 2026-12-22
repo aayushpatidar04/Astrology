@@ -15,10 +15,10 @@ const props = defineProps({
 })
 
 const columns = [
-    { label: "Title", field: "title" },
-    { label: "Category", field: "category" },
-    { label: "Tags", field: "tags" },
-    { label: "Publish Date", field: "created_at" },
+    { label: "Title", field: "title", sortable: true },
+    { label: "Category", field: "category.name", sortable: true },
+    { label: "Tags", field: "tags", sortable: false },
+    { label: "Publish Date", field: "created_at", sortable: true },
     { label: "Actions", field: "actions", sortable: false },
 ]
 
@@ -47,7 +47,7 @@ const columns = [
                         <span class="adm-strong">{{ props.row.title }}</span>
                         <span class="adm-muted adm-lc">{{ props.row.slug }}</span>
                     </span>
-                    <span v-else-if="props.column.field === 'category'">
+                    <span v-else-if="props.column.field === 'category.name'">
                         <span v-if="props.row.category?.name" class="adm-badge adm-badge-blue">
                             {{ props.row.category?.name }}
                         </span>

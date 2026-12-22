@@ -12,11 +12,11 @@ const props = defineProps({
 })
 
 const columns = [
-    { label: "Amount", field: "amount" },
-    { label: "Bonus Amount", field: "bonus_amount" },
-    { label: "Label", field: "label" },
-    { label: "Recommended", field: "recommended" },
-    { label: "Type", field: "type" },
+    { label: "Amount", field: "amount", sortable: true },
+    { label: "Bonus Amount", field: "bonus_amount", sortable: true },
+    { label: "Label", field: "label", sortable: true },
+    { label: "Recommended", field: "recommended", sortable: true },
+    { label: "Type", field: "type", sortable: true },
     { label: "Actions", field: "actions", sortable: false },
 ]
 

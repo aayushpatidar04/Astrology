@@ -10,13 +10,13 @@ const props = defineProps({
 })
 
 const columns = [
-    { label: "Astrologer", field: "astrologer" },
-    { label: "Amount", field: "amount" },
-    { label: "Mode", field: "mode" },
-    { label: "Reference No", field: "reference_no" },
-    { label: "Remarks", field: "remarks" },
-    { label: "Proof", field: "proof" },
-    { label: "Date", field: "transacted_at" },
+    { label: "Astrologer", field: "astrologer.user.name", sortable: true },
+    { label: "Amount", field: "amount", sortable: true },
+    { label: "Mode", field: "mode", sortable: true },
+    { label: "Reference No", field: "reference_no", sortable: true },
+    { label: "Remarks", field: "remarks", sortable: true },
+    { label: "Proof", field: "proof", sortable: false },
+    { label: "Date", field: "transacted_at", sortable: true },
 ]
 </script>
 
@@ -38,7 +38,7 @@ const columns = [
                 :search-options="{ enabled: true }" :lineNumbers="true"
                 :pagination-options="{ enabled: true, perPage: 10 }">
                 <template #table-row="props">
-                    <span v-if="props.column.field === 'astrologer'" class="adm-strong">
+                    <span v-if="props.column.field === 'astrologer.user.name'" class="adm-strong">
                         {{ props.row.astrologer.user.name }}
                     </span>
                     <span v-else-if="props.column.field === 'amount'" class="adm-strong" style="color: #15803d">

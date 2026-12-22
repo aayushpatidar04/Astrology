@@ -9,14 +9,14 @@ const props = defineProps({
 })
 
 const columns = [
-    { label: "User", field: "user" },
-    { label: "Package", field: "package" },
-    { label: "Amount", field: "amount" },
-    { label: "Bonus", field: "bonus_amount" },
-    { label: "Payable", field: "payable_amount" },
-    { label: "Gateway", field: "payment_gateway" },
-    { label: "Reference", field: "transaction_ref" },
-    { label: "Date", field: "created_at" },
+    { label: "User", field: "user.name", sortable: true },
+    { label: "Package", field: "package.label", sortable: true },
+    { label: "Amount", field: "amount", sortable: true },
+    { label: "Bonus", field: "bonus_amount", sortable: true },
+    { label: "Payable", field: "payable_amount", sortable: true },
+    { label: "Gateway", field: "payment_gateway", sortable: true },
+    { label: "Reference", field: "transaction_ref", sortable: true },
+    { label: "Date", field: "created_at", sortable: true },
 ]
 </script>
 
@@ -38,11 +38,11 @@ const columns = [
                 :search-options="{ enabled: true }" :lineNumbers="true"
                 :pagination-options="{ enabled: true, perPage: 10 }">
                 <template #table-row="props">
-                    <span v-if="props.column.field === 'user'" class="adm-strong">
+                    <span v-if="props.column.field === 'user.name'" class="adm-strong">
                         {{ props.row.user.name }}
                         <span class="adm-muted adm-lc">({{ props.row.user.phone }})</span>
                     </span>
-                    <span v-else-if="props.column.field === 'package'">
+                    <span v-else-if="props.column.field === 'package.label'">
                         {{ props.row.package.label ?? ('Package #' + props.row.recharge_package_id) }}
                         <span v-if="props.row.package.type" class="adm-muted adm-lc">({{ props.row.package.type }})</span>
                     </span>

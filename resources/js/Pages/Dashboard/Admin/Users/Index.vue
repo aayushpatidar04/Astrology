@@ -10,13 +10,13 @@ const props = defineProps({
 })
 
 const columns = [
-    { label: "User", field: "user" },
-    { label: "Birth Date-Time", field: "dob-time" },
-    { label: "Gender", field: "gender" },
-    { label: "Location", field: "location" },
-    { label: "Languages", field: "languages" },
-    { label: "Joined On", field: "created_at" },
-    { label: "Wallet Balance", field: "wallet_balance" },
+    { label: "User", field: "name", sortable: true },
+    { label: "Birth Date-Time", field: "details.dob", sortable: false },
+    { label: "Gender", field: "details.gender", sortable: true },
+    { label: "Location", field: "details.location", sortable: true },
+    { label: "Languages", field: "details.preferred_language", sortable: false },
+    { label: "Joined On", field: "created_at", sortable: true },
+    { label: "Wallet Balance", field: "wallet.balance", sortable: true },
     { label: "Actions", field: "actions", sortable: false },
 ]
 </script>
@@ -65,7 +65,7 @@ const columns = [
                     <span v-else-if="props.column.field === 'created_at'">
                         {{ dayjs(props.row.created_at).format("D MMM, YYYY HH:mm:ss") }}
                     </span>
-                    <span v-else-if="props.column.field === 'wallet_balance'" class="adm-strong" style="color: #15803d">
+                    <span v-else-if="props.column.field === 'wallet.balance'" class="adm-strong" style="color: #15803d">
                         ₹{{ props.row.wallet?.balance ?? 0 }}
                     </span>
                     <span v-else-if="props.column.field === 'actions'" class="adm-row">

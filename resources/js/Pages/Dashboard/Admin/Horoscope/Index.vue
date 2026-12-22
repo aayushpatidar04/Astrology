@@ -13,8 +13,8 @@ const props = defineProps({
 })
 
 const columns = [
-    { label: "Type", field: "type" },
-    { label: "Sign", field: "sign" },
+    { label: "Type", field: "type", sortable: true },
+    { label: "Sign", field: "sign", sortable: true },
     { label: "Actions", field: "actions", sortable: false },
 ]
 

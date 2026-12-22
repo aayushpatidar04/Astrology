@@ -13,13 +13,13 @@ const props = defineProps({
 })
 
 const columns = [
-    { label: "Astrologer", field: "astrologer" },
-    { label: "Expertise", field: "expertise" },
-    { label: "Experience", field: "experience" },
-    { label: "Status", field: "status" },
-    { label: "Updated By", field: "verified_by" },
-    { label: "Joined On", field: "created_at" },
-    { label: "Documents", field: "documents" },
+    { label: "Astrologer", field: "name", sortable: true },
+    { label: "Expertise", field: "expertise", sortable: false },
+    { label: "Experience", field: "astrologer.experience_years", sortable: true },
+    { label: "Status", field: "astrologer.status", sortable: true },
+    { label: "Updated By", field: "astrologer.verifier.name", sortable: true },
+    { label: "Joined On", field: "created_at", sortable: true },
+    { label: "Documents", field: "documents", sortable: false },
     { label: "Actions", field: "actions", sortable: false },
 ]
 
@@ -47,7 +47,7 @@ function updateStatus(astrologerId, status) {
             <VueGoodTable :columns="columns" :rows="astrologers" :paginate="true" :search-options="{ enabled: true }"
                 :lineNumbers="true" :pagination-options="{ enabled: true, perPage: 10 }">
                 <template #table-row="props">
-                    <div v-if="props.column.field === 'astrologer'" class="adm-cell-user">
+                    <div v-if="props.column.field === 'name'" class="adm-cell-user">
                         <img v-if="props.row.astrologer?.profile_image" :src="props.row.astrologer?.profile_image"
                             :alt="props.row.name" class="adm-avatar">
                         <span v-else class="adm-avatar">{{ props.row.name?.charAt(0)?.toUpperCase() }}</span>
@@ -57,10 +57,10 @@ function updateStatus(astrologerId, status) {
                             <span class="adm-muted adm-lc">{{ props.row.phone }}</span>
                         </div>
                     </div>
-                    <span v-else-if="props.column.field === 'experience'">
+                    <span v-else-if="props.column.field === 'astrologer.experience_years'">
                         {{ props.row.astrologer?.experience_years }} Years
                     </span>
-                    <span v-else-if="props.column.field === 'status'">
+                    <span v-else-if="props.column.field === 'astrologer.status'">
                         <span v-if="props.row.astrologer?.status === 'pending_verification'"
                             class="adm-badge adm-badge-yellow">
                             <span class="adm-dot"></span> Verification Pending
@@ -78,7 +78,7 @@ function updateStatus(astrologerId, status) {
                             <span class="adm-dot"></span> Rejected
                         </span>
                     </span>
-                    <span v-else-if="props.column.field === 'verified_by'">
+                    <span v-else-if="props.column.field === 'astrologer.verifier.name'">
                         <span class="adm-strong">{{ props.row.astrologer?.verifier?.name }}</span>
                         <span class="adm-muted adm-lc">{{ props.row.astrologer?.verifier?.email }}</span>
                     </span>

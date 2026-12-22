@@ -32,15 +32,15 @@ const statusBadgeClass = (status) => {
 const typeLabel = (type) => type === 'call' ? 'Call' : 'Chat';
 
 const columns = [
-    { label: "Type", field: "type" },
-    { label: "Customer", field: "customer" },
-    { label: "Astrologer", field: "astrologer" },
-    { label: "Room", field: "room" },
-    { label: "Status", field: "status" },
-    { label: "Started At", field: "started_at" },
-    { label: "Responded At", field: "responded_at" },
-    { label: "Ended At", field: "ended_at" },
-    { label: "Duration", field: "duration" },
+    { label: "Type", field: "type", sortable: true },
+    { label: "Customer", field: "user_name", sortable: true },
+    { label: "Astrologer", field: "astrologer_name", sortable: true },
+    { label: "Room", field: "room_id", sortable: true },
+    { label: "Status", field: "status", sortable: true },
+    { label: "Started At", field: "started_at", sortable: true },
+    { label: "Responded At", field: "responded_at", sortable: true },
+    { label: "Ended At", field: "ended_at", sortable: true },
+    { label: "Duration", field: "duration_seconds", sortable: true },
     { label: "Actions", field: "actions", sortable: false },
 ]
 
@@ -179,19 +179,19 @@ const notifyAstrologer = async (id) => {
                     <span v-if="props.column.field === 'type'">
                         <span class="adm-badge adm-badge-blue">{{ typeLabel(props.row.type) }}</span>
                     </span>
-                    <span v-else-if="props.column.field === 'customer'">
+                    <span v-else-if="props.column.field === 'user_name'">
                         <div>
                             <span class="adm-strong">{{ props.row.user_name }}</span>
                             <span class="adm-muted adm-lc">{{ props.row.user_phone }}</span>
                         </div>
                     </span>
-                    <span v-else-if="props.column.field === 'astrologer'">
+                    <span v-else-if="props.column.field === 'astrologer_name'">
                         <div>
                             <span class="adm-strong">{{ props.row.astrologer_name }}</span>
                             <span class="adm-muted adm-lc">{{ props.row.astrologer_phone }}</span>
                         </div>
                     </span>
-                    <span v-else-if="props.column.field === 'room'">
+                    <span v-else-if="props.column.field === 'room_id'">
                         {{ props.row.room ?? props.row.room_id ?? props.row.chat_id }}
                     </span>
                     <span v-else-if="props.column.field === 'status'">
@@ -206,7 +206,7 @@ const notifyAstrologer = async (id) => {
                     <span v-else-if="props.column.field === 'ended_at'">
                         {{ props.row.ended_at ? dayjs(props.row.ended_at).format("D MMM, YYYY HH:mm:ss") : '-' }}
                     </span>
-                    <span v-else-if="props.column.field === 'duration'">
+                    <span v-else-if="props.column.field === 'duration_seconds'">
                         {{ props.row.duration_seconds !== null ? Math.round(props.row.duration_seconds / 60) + ' min' : '-' }}
                     </span>
                     <span v-else-if="props.column.field === 'actions'" class="adm-row">

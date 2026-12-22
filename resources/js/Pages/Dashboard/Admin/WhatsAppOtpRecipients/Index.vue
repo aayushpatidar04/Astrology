@@ -10,10 +10,10 @@ const props = defineProps({
 })
 
 const columns = [
-    { label: "Phone", field: "phone" },
-    { label: "OTP Sent At", field: "sent_at" },
-    { label: "First Seen", field: "created_at" },
-    { label: "Last Updated", field: "updated_at" },
+    { label: "Phone", field: "phone", sortable: true },
+    { label: "OTP Sent At", field: "sent_at", sortable: true },
+    { label: "First Seen", field: "created_at", sortable: true },
+    { label: "Last Updated", field: "updated_at", sortable: true },
 ]
 
 </script>
