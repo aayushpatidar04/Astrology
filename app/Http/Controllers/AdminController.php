@@ -569,7 +569,7 @@ class AdminController extends Controller
 
     public function astrologers()
     {
-        $astrologers = User::with(['astrologer.verifier'])->role('Astrologer')->get();
+        $astrologers = User::with(['astrologer.verifier', 'wallet'])->role('Astrologer')->get();
         return Inertia::render('Dashboard/Admin/Astrologers/Index', [
             'astrologers' => $astrologers
         ]);

@@ -14,6 +14,7 @@ const props = defineProps({
 
 const columns = [
     { label: "Astrologer", field: "name", sortable: true },
+    { label: "Wallet Balance", field: "wallet.balance", sortable: true },
     { label: "Expertise", field: "expertise", sortable: false },
     { label: "Experience", field: "astrologer.experience_years", sortable: true },
     { label: "Status", field: "astrologer.status", sortable: true },
@@ -57,6 +58,9 @@ function updateStatus(astrologerId, status) {
                             <span class="adm-muted adm-lc">{{ props.row.phone }}</span>
                         </div>
                     </div>
+                    <span v-else-if="props.column.field === 'wallet.balance'">
+                        ₹{{ Number(props.row.wallet?.balance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }) }}
+                    </span>
                     <span v-else-if="props.column.field === 'astrologer.experience_years'">
                         {{ props.row.astrologer?.experience_years }} Years
                     </span>
