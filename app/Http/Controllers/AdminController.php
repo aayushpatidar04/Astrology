@@ -588,6 +588,18 @@ class AdminController extends Controller
         return Redirect::back();
     }
 
+    public function astrologerWalletHistory(Astrologer $astrologer)
+    {
+        $astrologer->load(['user.wallet.transactions' => function ($q) {
+            $q->latest();
+        }]);
+
+        return Inertia::render('Dashboard/Admin/Astrologers/WalletHistory/Index', [
+            'astrologer' => $astrologer,
+            'transactions' => $astrologer->user->wallet?->transactions ?? [],
+        ]);
+    }
+
     public function updatePricing(Request $request, Astrologer $astrologer): RedirectResponse
     {
         $validated = $request->validate([

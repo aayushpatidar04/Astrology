@@ -140,6 +140,10 @@ function updateStatus(astrologerId, status) {
                             </button>
                         </template>
 
+                        <Link :href="route('admin.astrologers.wallet-history', props.row.astrologer.id)"
+                            class="adm-pill adm-pill-blue">
+                            Wallet History
+                        </Link>
                         <AddTransaction :astrologer="props.row.astrologer" />
                     </span>
 
