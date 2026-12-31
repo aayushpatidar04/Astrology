@@ -69,7 +69,7 @@ class AstrologerController extends Controller
     {
         $astrologer = $id ? Astrologer::find($id) : Auth::user()?->astrologer;
 
-        if (! $astrologer) {
+        if (!$astrologer) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Astrologer profile not found',
@@ -94,6 +94,7 @@ class AstrologerController extends Controller
             ->whereHas('participants', function ($q) use ($userId) {
                 $q->where('user_id', $userId);
             })
+            ->whereHas('messages')
             ->latest('updated_at')
             ->get()
             ->map(function ($chat) {
@@ -360,7 +361,7 @@ class AstrologerController extends Controller
         try {
             $astrologer = Auth::user()->astrologer;
 
-            if (! $astrologer) {
+            if (!$astrologer) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Astrologer profile not found',
@@ -500,7 +501,7 @@ class AstrologerController extends Controller
         ]);
 
         $astrologer = $request->user()->astrologer;
-        if (! $astrologer) {
+        if (!$astrologer) {
             return response()->json(['status' => 'error', 'message' => 'Astrologer not found'], 404);
         }
 
@@ -518,7 +519,7 @@ class AstrologerController extends Controller
         }
 
         $oldDocuments = collect($astrologer->documents ?? [])
-            ->map(fn ($document) => [
+            ->map(fn($document) => [
                 'name' => data_get($document, 'name'),
                 'document_path' => data_get($document, 'document_path'),
             ])
@@ -532,13 +533,13 @@ class AstrologerController extends Controller
                 $hasUpload = $request->file("documents.{$index}.file") instanceof UploadedFile;
                 $documentPath = $document['document_path'] ?? null;
 
-                if (! $hasUpload && blank($documentPath)) {
+                if (!$hasUpload && blank($documentPath)) {
                     throw ValidationException::withMessages([
                         "documents.{$index}.file" => 'Upload a document file or provide an existing document.',
                     ]);
                 }
 
-                if (! $hasUpload && ! \in_array($documentPath, $oldDocumentPaths, true)) {
+                if (!$hasUpload && !\in_array($documentPath, $oldDocumentPaths, true)) {
                     throw ValidationException::withMessages([
                         "documents.{$index}.document_path" => 'The selected document does not belong to this astrologer.',
                     ]);
@@ -640,10 +641,10 @@ class AstrologerController extends Controller
             $chat = Chat::whereHas('participants', function ($q) use ($selectedUser) {
                 $q->where('user_id', $selectedUser->id);
             })
-            ->whereHas('participants', function ($q) use ($astrologer) {
-                $q->where('user_id', $astrologer->user_id);
-            })
-            ->first();
+                ->whereHas('participants', function ($q) use ($astrologer) {
+                    $q->where('user_id', $astrologer->user_id);
+                })
+                ->first();
 
             $history = CallHistory::where('astrologer_id', $astrologer->user_id)
                 ->where('user_id', $selectedUser->id)
