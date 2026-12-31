@@ -594,9 +594,28 @@ class AdminController extends Controller
             $q->latest();
         }]);
 
+        $transactions = $astrologer->user->wallet?->transactions ?? collect();
+
+        $chatSessionIds = $transactions->where('source_type', 'chat_session')->pluck('source_id')->all();
+        $callHistoryIds = $transactions->where('source_type', 'call_history')->pluck('source_id')->all();
+
+        $chatUsers = \App\Models\ChatSession::whereIn('id', $chatSessionIds)->with('user')->get()->keyBy('id');
+        $callUsers = \App\Models\CallHistory::whereIn('id', $callHistoryIds)->with('user')->get()->keyBy('id');
+
+        $transactions = $transactions->map(function ($t) use ($chatUsers, $callUsers) {
+            $userName = null;
+            if ($t->source_type === 'chat_session') {
+                $userName = $chatUsers->get($t->source_id)?->user?->name;
+            } elseif ($t->source_type === 'call_history') {
+                $userName = $callUsers->get($t->source_id)?->user?->name;
+            }
+            $t->user_name = $userName;
+            return $t;
+        });
+
         return Inertia::render('Dashboard/Admin/Astrologers/WalletHistory/Index', [
             'astrologer' => $astrologer,
-            'transactions' => $astrologer->user->wallet?->transactions ?? [],
+            'transactions' => $transactions,
         ]);
     }
 
